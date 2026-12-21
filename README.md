@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # G0308: Chain Fighter
 
 A responsive 2D HTML5 Canvas arcade game built with HTML, CSS and vanilla JavaScript.
@@ -74,3 +75,7 @@ Make commits after real, tested improvements. Do not create empty commits or spl
 25. Test both levels and update the README.
 
 Only commit a step when the corresponding change has actually been made and tested. Some roadmap items are already included in the starter version; you can still improve them further in separate, meaningful iterations.
+=======
+# G0308-Chain-Fighter
+G0308: Chain Fighter is a 2D action game featuring attack combos, target battles, dynamic hazards, and two challenging levels with laptop and mobile controls.
+>>>>>>> d805962cf18c063b0d0dc6cbbbd69d0bbf01cf45
