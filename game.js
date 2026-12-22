@@ -29,7 +29,15 @@
     dashButton: $("dashButton"),
     dashStatus: $("dashStatus"),
     shieldButton: $("shieldButton"),
-    shieldStatus: $("shieldStatus")
+    shieldStatus: $("shieldStatus"),
+
+    // LEVEL STATISTICS ELEMENTS
+    levelStats: $("levelStats"),
+    statTargets: $("statTargets"),
+    statDamage: $("statDamage"),
+    statPickups: $("statPickups"),
+    statTime: $("statTime"),
+    statScore: $("statScore")
   };
 
   const W = canvas.width;
@@ -56,6 +64,15 @@
   let healthPickups = [];
   let levelTwoTargetHits = 0;
   let shake = 0;
+
+  // LEVEL STATISTICS DATA
+  let levelStats = {
+    targetsDestroyed: 0,
+    damageReceived: 0,
+    pickupsCollected: 0,
+    startingScore: 0,
+    startTime: 0
+  };
 
   ui.best.textContent = bestScore;
 
@@ -100,6 +117,54 @@
     return 1;
   }
 
+  // RESET LEVEL STATISTICS
+  function resetLevelStats() {
+    levelStats = {
+      targetsDestroyed: 0,
+      damageReceived: 0,
+      pickupsCollected: 0,
+      startingScore: score,
+      startTime: performance.now()
+    };
+
+    if (ui.levelStats) {
+      ui.levelStats.hidden = true;
+    }
+  }
+
+  // DISPLAY LEVEL STATISTICS
+  function showLevelStats() {
+    const elapsed = Math.floor(
+      (performance.now() - levelStats.startTime) / 1000
+    );
+
+    const levelScore = score - levelStats.startingScore;
+
+    if (ui.statTargets) {
+      ui.statTargets.textContent = levelStats.targetsDestroyed;
+    }
+
+    if (ui.statDamage) {
+      ui.statDamage.textContent = `${levelStats.damageReceived} HP`;
+    }
+
+    if (ui.statPickups) {
+      ui.statPickups.textContent = levelStats.pickupsCollected;
+    }
+
+    if (ui.statTime) {
+      ui.statTime.textContent = `${elapsed}s`;
+    }
+
+    if (ui.statScore) {
+      ui.statScore.textContent = levelScore;
+    }
+
+    if (ui.levelStats) {
+      ui.levelStats.hidden = false;
+    }
+  }
+
   function resetLevel(n) {
     level = n;
     timeLeft = levels[n].duration;
@@ -138,6 +203,8 @@
     hazards = levels[n].hazards.map(h => ({ ...h, active: false }));
     particles = [];
     healthPickups = [];
+
+    resetLevelStats();
 
     ui.objective.textContent = levels[n].objective;
     updateHud();
@@ -200,7 +267,6 @@
     ui.score.textContent = String(score).padStart(4, "0");
     ui.chain.textContent = `x${combo}`;
 
-    // UPDATE MULTIPLIER DISPLAY
     const multiplier = getMultiplier();
     ui.multiplier.textContent = `${multiplier.toFixed(1)}x`;
 
@@ -320,6 +386,9 @@
     player.health = Math.min(player.maxHealth, player.health + 15);
     const restored = player.health - oldHealth;
 
+    // COUNT COLLECTED HEALTH PICKUPS
+    levelStats.pickupsCollected++;
+
     burst(pickup.x, pickup.y, "#65ff91", 20);
 
     if (restored > 0) {
@@ -404,7 +473,6 @@
 
       comboWindow = 1.15;
 
-      // MULTIPLIER BONUS
       const multiplier = getMultiplier();
       const basePoints = 100;
       const gained = Math.round(basePoints * multiplier);
@@ -418,6 +486,9 @@
       );
 
       if (target.hp <= 0) {
+        // COUNT DESTROYED TARGETS
+        levelStats.targetsDestroyed++;
+
         const clearBonus = Math.round(150 * multiplier);
         score += clearBonus;
 
@@ -448,6 +519,10 @@
     if (level === 1) {
       player.health = Math.min(player.maxHealth, player.health + 25);
       score += 500;
+
+      // SHOW LEVEL 1 STATISTICS
+      showLevelStats();
+
       state = "between";
 
       showOverlay(
@@ -460,6 +535,10 @@
       updateHud();
     } else {
       score += Math.ceil(timeLeft) * 10 + combo * 50;
+
+      // SHOW LEVEL 2 STATISTICS
+      showLevelStats();
+
       state = "won";
 
       if (score > bestScore) {
@@ -474,6 +553,8 @@
         "PLAY AGAIN",
         "MISSION COMPLETE"
       );
+
+      updateHud();
     }
   }
 
@@ -595,6 +676,9 @@
       ) {
         player.invuln = 0.7;
         player.health = Math.max(0, player.health - 20);
+
+        // TRACK DAMAGE RECEIVED
+        levelStats.damageReceived += 20;
 
         combo = 0;
         comboWindow = 0;
