@@ -1,22 +1,47 @@
+
 # G0308: Chain Fighter
 
-A 2D action game with two challenging levels.
+A 2D action fighting game featuring two challenging arenas, combo attacks and special abilities.
 
 ## Features
-- Two game levels
-- Chain attack and combo system
-- Moving targets
-- Score and timer
+
+- Two selectable game levels
+- Level selection menu
+- Chain attack and combo multiplier system
+- Moving targets and arena hazards
+- Player health and damage tracking
+- Dash ability with cooldown
+- Shield ability with cooldown
+- Pause and resume system
+- Score and countdown timer
+- Health pickup system
+- Visual attack and shield effects
 - Mobile touch controls
-- Laptop keyboard controls
+- Responsive laptop and mobile gameplay
 
 ## Technologies
-- HTML
-- CSS
+
+- HTML5
+- CSS3
 - JavaScript
-- Canvas
+- HTML Canvas API
 
 ## Controls
-- WASD / Arrow Keys: Move
-- SPACE: Attack
-- R: Restart
+
+| Action | Keyboard |
+|---|---|
+| Move | WASD / Arrow Keys |
+| Attack | SPACE |
+| Dash | SHIFT |
+| Shield | E |
+| Pause / Resume | P |
+| Restart | R |
+
+## Levels
+
+- Level 01: Training Arena
+- Level 02: Challenge Arena with moving targets and hazards
+
+## Platform Support
+
+Playable on desktop and mobile browsers.
