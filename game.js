@@ -230,6 +230,92 @@
     `;
   }
 
+
+  // GAME STATISTICS DASHBOARD
+  function getStat(key) {
+    return Number(localStorage.getItem("g0308Stat_" + key) || 0);
+  }
+
+  function setStat(key, value) {
+    try {
+      localStorage.setItem("g0308Stat_" + key, String(value));
+    } catch (_) {}
+  }
+
+  function addStat(key, amount = 1) {
+    setStat(key, getStat(key) + amount);
+    renderStatistics();
+  }
+
+  function updateMaxStat(key, value) {
+    setStat(key, Math.max(getStat(key), value));
+    renderStatistics();
+  }
+
+  function renderStatistics() {
+    let panel = $("statisticsPanel");
+
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "statisticsPanel";
+
+      Object.assign(panel.style, {
+        boxSizing: "border-box",
+        width: "100%",
+        maxWidth: "900px",
+        margin: "14px auto",
+        padding: "16px",
+        border: "1px solid rgba(66,232,209,.35)",
+        borderRadius: "12px",
+        background: "#111d2c",
+        color: "#eaf6ff",
+        fontFamily: "monospace"
+      });
+
+      const leaderboard = $("leaderboardPanel");
+      if (leaderboard) {
+        leaderboard.insertAdjacentElement("afterend", panel);
+      } else {
+        canvas.insertAdjacentElement("afterend", panel);
+      }
+    }
+
+    const items = [
+      ["GAMES PLAYED", getStat("gamesPlayed"), "🎮"],
+      ["TOTAL WINS", getStat("wins"), "🏆"],
+      ["TARGETS DESTROYED", getStat("targets"), "🎯"],
+      ["HIGHEST COMBO", "x" + getStat("highestCombo"), "⚡"],
+      ["BEST FINAL SCORE", getStat("bestFinalScore"), "⭐"]
+    ];
+
+    panel.innerHTML = `
+      <div style="color:#42e8d1;font-weight:bold;margin-bottom:14px">
+        📊 PLAYER STATISTICS
+      </div>
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+        gap:10px;
+      ">
+        ${items.map(item => `
+          <div style="
+            padding:13px 9px;
+            border-radius:9px;
+            background:#18283a;
+            border:1px solid #34445a;
+            text-align:center;
+          ">
+            <div style="font-size:22px">${item[2]}</div>
+            <div style="font-size:20px;font-weight:bold;color:#42e8d1;margin:7px 0">
+              ${item[1]}
+            </div>
+            <div style="font-size:10px;color:#a9bbca">${item[0]}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
   function renderAchievements() {
     let panel = $("achievementPanel");
 
@@ -396,6 +482,7 @@
   }
 
   function startGame() {
+    addStat('gamesPlayed');
     score = 0;
     resetLevel(1);
     state = "playing";
@@ -646,6 +733,7 @@
       }
 
       comboWindow = 1.15;
+      updateMaxStat('highestCombo', combo);
 
       if (combo >= 5) unlockAchievement("comboMaster");
 
@@ -663,6 +751,7 @@
         const totalDestroyed =
           Number(localStorage.getItem("g0308TargetsDestroyed") || 0) + 1;
         localStorage.setItem("g0308TargetsDestroyed", String(totalDestroyed));
+        addStat("targets");
 
         if (totalDestroyed >= 4) unlockAchievement("targetHunter");
 
@@ -712,6 +801,8 @@
     } else {
       unlockAchievement("champion");
       score += Math.ceil(timeLeft) * 10 + combo * 50;
+      addStat('wins');
+      updateMaxStat('bestFinalScore', score);
       state = "won";
 
       if (score > bestScore) {
@@ -1244,6 +1335,7 @@
   // INITIAL GAME SETUP
   renderAchievements();
   renderLeaderboard();
+  renderStatistics();
   resetLevel(1);
   player = null;
   updateHud();
