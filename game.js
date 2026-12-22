@@ -1398,6 +1398,27 @@
     ctx.restore();
   }
 
+  function drawLowHealthWarning() {
+    if (!player || player.hp > player.maxHp * 0.3) return;
+
+    const pulse = 0.35 + (Math.sin(Date.now() / 180) + 1) * 0.18;
+
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = "#ff355e";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center";
+    ctx.font = "bold 22px Arial";
+    ctx.fillStyle = "#ff526f";
+    ctx.shadowColor = "#ff1744";
+    ctx.shadowBlur = 16;
+    ctx.fillText("LOW HEALTH!", canvas.width / 2, 115);
+    ctx.restore();
+  }
+
   function drawParticles() {
     particles.forEach(p => {
       ctx.save();
@@ -1434,6 +1455,7 @@
     }
 
     drawParticles();
+    drawLowHealthWarning();
     drawComboStreak();
     ctx.restore();
   }
