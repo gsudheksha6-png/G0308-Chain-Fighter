@@ -132,6 +132,104 @@
     achievements = {};
   }
 
+
+  // TOP 5 LEVEL-WISE LEADERBOARD
+  function getLeaderboard(levelNumber) {
+    const key = `g0308LeaderboardLevel${levelNumber}`;
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLeaderboard(levelNumber, newScore) {
+    const key = `g0308LeaderboardLevel${levelNumber}`;
+    const scores = getLeaderboard(levelNumber);
+
+    scores.push({
+      score: Math.max(0, Math.floor(newScore)),
+      date: new Date().toLocaleDateString()
+    });
+
+    scores.sort((a, b) => b.score - a.score);
+
+    try {
+      localStorage.setItem(key, JSON.stringify(scores.slice(0, 5)));
+    } catch (_) {}
+
+    renderLeaderboard();
+  }
+
+  function renderLeaderboard() {
+    let panel = $("leaderboardPanel");
+
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "leaderboardPanel";
+
+      Object.assign(panel.style, {
+        boxSizing: "border-box",
+        width: "100%",
+        maxWidth: "900px",
+        margin: "14px auto",
+        padding: "16px",
+        border: "1px solid rgba(66,232,209,.35)",
+        borderRadius: "12px",
+        background: "#111d2c",
+        color: "#eaf6ff",
+        fontFamily: "monospace"
+      });
+
+      canvas.insertAdjacentElement("afterend", panel);
+    }
+
+    function rows(levelNumber) {
+      const scores = getLeaderboard(levelNumber);
+
+      if (!scores.length) {
+        return '<div style="padding:10px;color:#9aafc2">No scores yet!</div>';
+      }
+
+      return scores.map((entry, index) => `
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          gap:8px;
+          padding:9px;
+          margin-top:6px;
+          border-radius:7px;
+          background:#18283a;
+        ">
+          <span>${["🥇","🥈","🥉","4.","5."][index]}</span>
+          <strong style="color:#42e8d1">${entry.score} PTS</strong>
+          <small>${entry.date || ""}</small>
+        </div>
+      `).join("");
+    }
+
+    panel.innerHTML = `
+      <div style="color:#42e8d1;font-weight:bold;margin-bottom:14px">
+        🏆 TOP 5 LEADERBOARD
+      </div>
+      <div style="
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+        gap:16px;
+      ">
+        <div>
+          <strong>LEVEL 01</strong>
+          ${rows(1)}
+        </div>
+        <div>
+          <strong>LEVEL 02</strong>
+          ${rows(2)}
+        </div>
+      </div>
+    `;
+  }
+
   function renderAchievements() {
     let panel = $("achievementPanel");
 
@@ -589,6 +687,9 @@
   }
 
   function completeLevel() {
+    const levelScore = Math.max(0, score - levelStats.startingScore);
+    saveLeaderboard(level, levelScore);
+
     const rating = calculateLevelRating();
     const starText = "★".repeat(rating.stars) +
       "☆".repeat(3 - rating.stars);
@@ -1142,6 +1243,7 @@
 
   // INITIAL GAME SETUP
   renderAchievements();
+  renderLeaderboard();
   resetLevel(1);
   player = null;
   updateHud();
