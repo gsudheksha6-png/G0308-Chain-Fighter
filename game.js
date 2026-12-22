@@ -1375,6 +1375,29 @@
     ctx.restore();
   }
 
+  function drawComboStreak() {
+    if (combo < 3) return;
+
+    const pulse = 1 + Math.sin(Date.now() / 110) * 0.08;
+    const message = combo >= 8 ? "SUPER STREAK!" :
+                    combo >= 5 ? "GREAT STREAK!" :
+                    "HIT STREAK!";
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `bold ${Math.round(25 * pulse)}px Arial`;
+    ctx.fillStyle = combo >= 8 ? "#ffd166" :
+                    combo >= 5 ? "#65e7ff" : "#53e0c7";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 18;
+    ctx.fillText(message, canvas.width / 2, 55);
+    ctx.font = "bold 15px Arial";
+    ctx.shadowBlur = 8;
+    ctx.fillText(`${combo} COMBO`, canvas.width / 2, 82);
+    ctx.restore();
+  }
+
   function drawParticles() {
     particles.forEach(p => {
       ctx.save();
@@ -1411,6 +1434,7 @@
     }
 
     drawParticles();
+    drawComboStreak();
     ctx.restore();
   }
 
