@@ -107,6 +107,10 @@
       attack: 0,
       invuln: 0,
 
+      // HEALTH SYSTEM
+      health: 100,
+      maxHealth: 100,
+
       // DASH SYSTEM
       dashTime: 0,
       dashCooldown: 0,
@@ -204,7 +208,6 @@
       ui.dashButton.disabled = player.dashCooldown > 0;
     }
 
-    // POWER SHIELD HUD
     if (player && ui.shieldStatus) {
       if (player.shieldTime > 0) {
         ui.shieldStatus.textContent =
@@ -362,15 +365,23 @@
 
   function completeLevel() {
     if (level === 1) {
+      // HEALTH RECOVERY BETWEEN LEVELS
+      player.health = Math.min(
+        player.maxHealth,
+        player.health + 25
+      );
+
       score += 500;
       state = "between";
 
       showOverlay(
         "LEVEL <span>01 CLEAR</span>",
-        "Great chain work. Level 2 adds moving targets and timed hazard zones.",
+        `Great chain work! Health restored to ${player.health}. Level 2 adds moving targets and timed hazard zones.`,
         "CONTINUE →",
         "TRAINING COMPLETE"
       );
+
+      updateHud();
     } else {
       score += Math.ceil(timeLeft) * 10 + combo * 50;
       state = "won";
@@ -468,7 +479,6 @@
     player.dashTime = Math.max(0, player.dashTime - dt);
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
 
-    // POWER SHIELD TIMERS
     player.shieldTime = Math.max(0, player.shieldTime - dt);
     player.shieldCooldown = Math.max(0, player.shieldCooldown - dt);
 
@@ -507,7 +517,6 @@
       h.active = level === 2 && Math.sin(now * 1.65 + h.phase) > 0.58;
       h.pulse = (Math.sin(now * 2 + h.phase) + 1) / 2;
 
-      // Active shield protects player from hazard damage.
       if (
         h.active &&
         Math.hypot(player.x - h.x, player.y - h.y) < h.r + player.r - 5 &&
@@ -515,15 +524,33 @@
         player.shieldTime <= 0
       ) {
         player.invuln = 0.7;
+
+        // HEALTH DAMAGE
+        player.health = Math.max(0, player.health - 20);
+
         combo = 0;
         comboWindow = 0;
         score = Math.max(0, score - 50);
 
         burst(player.x, player.y, "#ff668d", 10);
-        showToast("HAZARD ZONE · CHAIN RESET");
+
+        if (player.health <= 0) {
+          updateHud();
+          lose("Player health depleted.");
+          return;
+        }
+
+        if (player.health <= 30) {
+          showToast(`LOW HEALTH · ${player.health} HP LEFT!`);
+        } else {
+          showToast(`HAZARD HIT · -20 HP · ${player.health} LEFT`);
+        }
+
         playTone(130, 0.12);
       }
     });
+
+    if (state !== "playing") return;
 
     targets.forEach(t => {
       if (t.move && t.hp > 0) {
@@ -586,6 +613,41 @@
     ctx.font = "11px monospace";
     ctx.fillText("ARENA 01", 30, 39);
     ctx.fillText(`STAGE 0${level}`, W - 105, 39);
+  }
+
+  // PLAYER HEALTH BAR
+  function drawHealthBar() {
+    if (!player) return;
+
+    const x = 30;
+    const y = 65;
+    const width = 150;
+    const height = 10;
+    const percent = Math.max(0, player.health / player.maxHealth);
+
+    ctx.fillStyle = "#b7c9d8";
+    ctx.font = "11px monospace";
+    ctx.fillText(`HEALTH ${player.health}/${player.maxHealth}`, x, y - 9);
+
+    ctx.fillStyle = "#26384a";
+    roundedRect(x, y, width, height, 5);
+    ctx.fill();
+
+    if (percent > 0) {
+      ctx.fillStyle =
+        percent > 0.5 ? "#42e8d1" :
+        percent > 0.3 ? "#ffb454" : "#ff668d";
+
+      roundedRect(x, y, width * percent, height, 5);
+      ctx.fill();
+    }
+
+    if (player.health <= 30) {
+      ctx.strokeStyle = "rgba(255,102,141,.7)";
+      ctx.lineWidth = 1;
+      roundedRect(x - 2, y - 2, width + 4, height + 4, 6);
+      ctx.stroke();
+    }
   }
 
   function drawObstacles() {
@@ -679,11 +741,11 @@
       ctx.restore();
 
       ctx.fillStyle = "#31465c";
-      roundedRect(t.x - 24, t.y - 37, 48, 5, 3);
+      roundedRect(t.x - 24, t.y - 37, 48, 5);
       ctx.fill();
 
       ctx.fillStyle = "#ffb454";
-      roundedRect(t.x - 24, t.y - 37, 48 * (t.hp / t.maxHp), 5, 3);
+      roundedRect(t.x - 24, t.y - 37, 48 * (t.hp / t.maxHp), 5);
       ctx.fill();
 
       ctx.fillStyle = "#9eb0c4";
@@ -818,6 +880,7 @@
       drawTargets();
       drawParticles();
       drawPlayer();
+      drawHealthBar();
     }
 
     if (state === "menu") {
@@ -857,7 +920,6 @@
       return;
     }
 
-    // POWER SHIELD KEY
     if (k === "e" && !e.repeat) {
       doShield();
       return;
