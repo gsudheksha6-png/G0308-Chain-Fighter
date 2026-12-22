@@ -252,6 +252,110 @@
     renderStatistics();
   }
 
+
+  // DAILY CHALLENGE SYSTEM
+  function getDailyChallenge() {
+    const today = new Date().toLocaleDateString("en-CA");
+    const saved = localStorage.getItem("g0308DailyChallenge");
+
+    if (saved) {
+      try {
+        const data = JSON.parse(saved);
+        if (data.date === today) return data;
+      } catch (_) {}
+    }
+
+    const missions = [
+      { text: "Destroy 2 targets", goal: 2, type: "targets", reward: 300 },
+      { text: "Reach a 5-hit combo", goal: 5, type: "combo", reward: 400 },
+      { text: "Use Dash 3 times", goal: 3, type: "dash", reward: 250 },
+      { text: "Collect 2 health pickups", goal: 2, type: "pickups", reward: 300 }
+    ];
+
+    const dayNumber = Math.floor(new Date(today).getTime() / 86400000);
+    const mission = missions[((dayNumber % missions.length) + missions.length) % missions.length];
+
+    const data = {
+      date: today,
+      ...mission,
+      progress: 0,
+      claimed: false
+    };
+
+    localStorage.setItem("g0308DailyChallenge", JSON.stringify(data));
+    return data;
+  }
+
+  function updateDailyChallenge(type, amount = 1) {
+    const data = getDailyChallenge();
+    if (data.type !== type || data.claimed) return;
+
+    data.progress = Math.min(data.goal, data.progress + amount);
+
+    if (data.progress >= data.goal) {
+      data.progress = data.goal;
+      data.claimed = true;
+      score += data.reward;
+      showToast(`DAILY CHALLENGE COMPLETE · +${data.reward} PTS!`);
+      playTone(900, 0.25);
+    }
+
+    localStorage.setItem("g0308DailyChallenge", JSON.stringify(data));
+    renderDailyChallenge();
+    updateHud();
+  }
+
+  function renderDailyChallenge() {
+    let panel = $("dailyChallengePanel");
+
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "dailyChallengePanel";
+
+      Object.assign(panel.style, {
+        boxSizing: "border-box",
+        width: "100%",
+        maxWidth: "900px",
+        margin: "14px auto",
+        padding: "16px",
+        border: "1px solid rgba(255,180,84,.4)",
+        borderRadius: "12px",
+        background: "#111d2c",
+        color: "#eaf6ff",
+        fontFamily: "monospace"
+      });
+
+      const stats = $("statisticsPanel");
+      if (stats) stats.insertAdjacentElement("afterend", panel);
+      else canvas.insertAdjacentElement("afterend", panel);
+    }
+
+    const data = getDailyChallenge();
+    const percent = Math.round(data.progress / data.goal * 100);
+
+    panel.innerHTML = `
+      <div style="color:#ffb454;font-weight:bold;margin-bottom:12px">
+        🌟 DAILY CHALLENGE
+      </div>
+      <div style="font-weight:bold;margin-bottom:8px">${data.text}</div>
+      <div style="height:9px;background:#26384a;border-radius:8px;overflow:hidden">
+        <div style="
+          width:${percent}%;
+          height:100%;
+          background:#ffb454;
+          border-radius:8px;
+        "></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:9px;font-size:12px">
+        <span>${data.progress}/${data.goal} completed</span>
+        <strong style="color:#ffb454">+${data.reward} PTS</strong>
+      </div>
+      <div style="margin-top:9px;color:${data.claimed ? "#42e8d1" : "#a9bbca"};font-size:11px">
+        ${data.claimed ? "✓ CHALLENGE COMPLETED" : "Keep playing to complete today's mission!"}
+      </div>
+    `;
+  }
+
   function renderStatistics() {
     let panel = $("statisticsPanel");
 
@@ -613,6 +717,7 @@
     const length = Math.hypot(dx, dy) || 1;
     player.dashDx = dx / length;
     player.dashDy = dy / length;
+    updateDailyChallenge('dash');
     player.dashTime = 0.16;
     player.dashCooldown = 1.2;
     player.dashTrailTimer = 0;
@@ -648,6 +753,7 @@
     player.health = Math.min(player.maxHealth, player.health + 15);
     const restored = player.health - oldHealth;
     levelStats.pickupsCollected++;
+    updateDailyChallenge('pickups');
     burst(pickup.x, pickup.y, "#65ff91", 20);
     if (restored > 0) {
       showToast(`HEALTH +${restored} HP`);
@@ -734,6 +840,7 @@
 
       comboWindow = 1.15;
       updateMaxStat('highestCombo', combo);
+      if (combo >= 5) updateDailyChallenge('combo', combo - 4);
 
       if (combo >= 5) unlockAchievement("comboMaster");
 
@@ -752,6 +859,7 @@
           Number(localStorage.getItem("g0308TargetsDestroyed") || 0) + 1;
         localStorage.setItem("g0308TargetsDestroyed", String(totalDestroyed));
         addStat("targets");
+        updateDailyChallenge("targets");
 
         if (totalDestroyed >= 4) unlockAchievement("targetHunter");
 
@@ -1336,6 +1444,7 @@
   renderAchievements();
   renderLeaderboard();
   renderStatistics();
+  renderDailyChallenge();
   resetLevel(1);
   player = null;
   updateHud();
