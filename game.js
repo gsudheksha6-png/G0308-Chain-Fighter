@@ -954,6 +954,24 @@
     if (targets.every(t => t.hp <= 0)) completeLevel();
   }
 
+  function drawLevelCelebration() {
+    if (state !== "levelComplete" && state !== "won") return;
+
+    ctx.save();
+    const pulse = 1 + Math.sin(Date.now() / 150) * 0.06;
+    ctx.textAlign = "center";
+    ctx.font = `bold ${Math.round(30 * pulse)}px Arial`;
+    ctx.fillStyle = "#ffd166";
+    ctx.shadowColor = "#ffd166";
+    ctx.shadowBlur = 22;
+    ctx.fillText("LEVEL COMPLETE!", canvas.width / 2, canvas.height / 2 - 55);
+    ctx.font = "bold 18px Arial";
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowBlur = 10;
+    ctx.fillText("GREAT FIGHT!", canvas.width / 2, canvas.height / 2 - 22);
+    ctx.restore();
+  }
+
   function completeLevel() {
     const levelScore = Math.max(0, score - levelStats.startingScore);
     saveLeaderboard(level, levelScore);
@@ -1455,6 +1473,7 @@
     }
 
     drawParticles();
+    drawLevelCelebration();
     drawLowHealthWarning();
     drawComboStreak();
     ctx.restore();
