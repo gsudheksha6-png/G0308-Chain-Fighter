@@ -1278,18 +1278,45 @@
       if (t.hp <= 0) return;
       ctx.save();
 
+      const radius = t.r || 22;
+      const barWidth = 48;
+      const barHeight = 6;
+      const healthPercent = Math.max(0, t.hp / t.maxHp);
+      const barX = t.x - barWidth / 2;
+      const barY = t.y - radius - 16;
+
+      // Target health bar
+      ctx.fillStyle = "#26384a";
+      roundedRect(barX, barY, barWidth, barHeight, 4);
+      ctx.fill();
+
+      ctx.fillStyle = healthPercent > 0.5
+        ? "#42e8d1"
+        : healthPercent > 0.25
+          ? "#ffb454"
+          : "#ff668d";
+
+      roundedRect(
+        barX,
+        barY,
+        Math.max(0, barWidth * healthPercent),
+        barHeight,
+        4
+      );
+      ctx.fill();
+
       const color = t.flash > 0 ? "#ffffff" : "#ffb454";
       ctx.shadowBlur = 18;
       ctx.shadowColor = color;
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(t.x, t.y, t.r || 22, 0, Math.PI * 2);
+      ctx.arc(t.x, t.y, radius, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#172438";
       ctx.beginPath();
-      ctx.arc(t.x, t.y, (t.r || 22) * 0.62, 0, Math.PI * 2);
+      ctx.arc(t.x, t.y, radius * 0.62, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = "#ffffff";
@@ -1297,6 +1324,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(t.hp, t.x, t.y);
+
       ctx.restore();
     });
   }
