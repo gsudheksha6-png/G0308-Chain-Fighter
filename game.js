@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -25,7 +26,9 @@
     chainButton: $("chainButton"),
     sound: $("soundButton"),
     dashButton: $("dashButton"),
-    dashStatus: $("dashStatus")
+    dashStatus: $("dashStatus"),
+    shieldButton: $("shieldButton"),
+    shieldStatus: $("shieldStatus")
   };
 
   const W = canvas.width;
@@ -103,11 +106,17 @@
       dir: 1,
       attack: 0,
       invuln: 0,
+
+      // DASH SYSTEM
       dashTime: 0,
       dashCooldown: 0,
       dashDx: 1,
       dashDy: 0,
-      dashTrailTimer: 0
+      dashTrailTimer: 0,
+
+      // POWER SHIELD SYSTEM
+      shieldTime: 0,
+      shieldCooldown: 0
     };
 
     targets = levels[n].targets.map((t, i) => ({
@@ -194,6 +203,22 @@
 
       ui.dashButton.disabled = player.dashCooldown > 0;
     }
+
+    // POWER SHIELD HUD
+    if (player && ui.shieldStatus) {
+      if (player.shieldTime > 0) {
+        ui.shieldStatus.textContent =
+          `ACTIVE ${player.shieldTime.toFixed(1)}s`;
+      } else if (player.shieldCooldown > 0) {
+        ui.shieldStatus.textContent =
+          `${player.shieldCooldown.toFixed(1)}s`;
+      } else {
+        ui.shieldStatus.textContent = "READY";
+      }
+
+      ui.shieldButton.disabled =
+        player.shieldCooldown > 0 || player.shieldTime > 0;
+    }
   }
 
   function circleRectCollision(cx, cy, r, rect) {
@@ -252,6 +277,25 @@
     burst(player.x, player.y, "#62a9ff", 12);
     showToast("⚡ DASH!");
     playTone(720, 0.09);
+    updateHud();
+  }
+
+  // POWER SHIELD ABILITY
+  function doShield() {
+    if (state !== "playing" || !player) return;
+
+    if (player.shieldCooldown > 0 || player.shieldTime > 0) {
+      return;
+    }
+
+    player.shieldTime = 2.5;
+    player.shieldCooldown = 7;
+
+    burst(player.x, player.y, "#75f5e5", 22);
+
+    showToast("🛡 POWER SHIELD ACTIVATED!");
+    playTone(620, 0.16);
+
     updateHud();
   }
 
@@ -423,6 +467,11 @@
     player.invuln = Math.max(0, player.invuln - dt);
     player.dashTime = Math.max(0, player.dashTime - dt);
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+
+    // POWER SHIELD TIMERS
+    player.shieldTime = Math.max(0, player.shieldTime - dt);
+    player.shieldCooldown = Math.max(0, player.shieldCooldown - dt);
+
     attackFlash = Math.max(0, attackFlash - dt);
 
     toastTimer -= dt;
@@ -458,10 +507,12 @@
       h.active = level === 2 && Math.sin(now * 1.65 + h.phase) > 0.58;
       h.pulse = (Math.sin(now * 2 + h.phase) + 1) / 2;
 
+      // Active shield protects player from hazard damage.
       if (
         h.active &&
         Math.hypot(player.x - h.x, player.y - h.y) < h.r + player.r - 5 &&
-        player.invuln <= 0
+        player.invuln <= 0 &&
+        player.shieldTime <= 0
       ) {
         player.invuln = 0.7;
         combo = 0;
@@ -651,11 +702,50 @@
 
     if (
       player.invuln > 0 &&
+      player.shieldTime <= 0 &&
       Math.floor(performance.now() / 75) % 2 === 0
     ) {
       ctx.globalAlpha = 0.45;
     }
 
+    // POWER SHIELD VISUAL
+    if (player.shieldTime > 0) {
+      const pulse = 1 + Math.sin(performance.now() / 85) * 0.06;
+
+      ctx.save();
+      ctx.scale(pulse, pulse);
+
+      ctx.shadowBlur = 32;
+      ctx.shadowColor = "#75f5e5";
+      ctx.strokeStyle = "rgba(117,245,229,.95)";
+      ctx.lineWidth = 3;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r + 14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "rgba(66,232,209,.13)";
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r + 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(117,245,229,.5)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(
+        0,
+        0,
+        player.r + 19,
+        performance.now() / 400,
+        performance.now() / 400 + Math.PI * 1.5
+      );
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // DASH VISUAL
     if (player.dashTime > 0) {
       ctx.shadowBlur = 32;
       ctx.shadowColor = "#62a9ff";
@@ -767,6 +857,12 @@
       return;
     }
 
+    // POWER SHIELD KEY
+    if (k === "e" && !e.repeat) {
+      doShield();
+      return;
+    }
+
     keys.add(k);
 
     if (e.code === "Space" && !e.repeat) doChain();
@@ -815,6 +911,14 @@
     ui.dashButton.addEventListener("pointerdown", e => {
       e.preventDefault();
       doDash();
+    });
+  }
+
+  // MOBILE POWER SHIELD
+  if (ui.shieldButton) {
+    ui.shieldButton.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      doShield();
     });
   }
 
