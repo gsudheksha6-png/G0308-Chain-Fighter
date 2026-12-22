@@ -52,6 +52,7 @@
   let hazards = [];
   let particles = [];
   let obstacles = [];
+  let healthPickups = [];
   let levelTwoTargetHits = 0;
   let shake = 0;
 
@@ -133,6 +134,7 @@
     obstacles = levels[n].obstacles.map(o => ({ ...o }));
     hazards = levels[n].hazards.map(h => ({ ...h, active: false }));
     particles = [];
+    healthPickups = [];
 
     ui.objective.textContent = levels[n].objective;
     updateHud();
@@ -302,6 +304,92 @@
     updateHud();
   }
 
+  // HEALTH PICKUP SYSTEM
+  function spawnHealthPickup(x, y) {
+    healthPickups.push({
+      x,
+      y,
+      r: 12,
+      life: 10,
+      pulse: 0
+    });
+
+    burst(x, y, "#65ff91", 16);
+  }
+
+  function collectHealthPickup(pickup) {
+    const oldHealth = player.health;
+
+    player.health = Math.min(
+      player.maxHealth,
+      player.health + 15
+    );
+
+    const restored = player.health - oldHealth;
+
+    burst(pickup.x, pickup.y, "#65ff91", 20);
+
+    if (restored > 0) {
+      showToast(`HEALTH +${restored} HP`);
+      playTone(760, 0.16);
+    } else {
+      showToast("HEALTH ALREADY FULL!");
+    }
+
+    updateHud();
+  }
+
+  function updateHealthPickups(dt) {
+    healthPickups.forEach(pickup => {
+      pickup.life -= dt;
+      pickup.pulse += dt * 5;
+
+      const distance = Math.hypot(
+        player.x - pickup.x,
+        player.y - pickup.y
+      );
+
+      if (distance < player.r + pickup.r + 5) {
+        collectHealthPickup(pickup);
+        pickup.life = 0;
+      }
+    });
+
+    healthPickups = healthPickups.filter(
+      pickup => pickup.life > 0
+    );
+  }
+
+  function drawHealthPickups() {
+    healthPickups.forEach(pickup => {
+      const pulse = Math.sin(pickup.pulse) * 3;
+
+      ctx.save();
+      ctx.translate(pickup.x, pickup.y);
+
+      ctx.shadowBlur = 22;
+      ctx.shadowColor = "#65ff91";
+
+      ctx.fillStyle = "rgba(101,255,145,.2)";
+      ctx.beginPath();
+      ctx.arc(0, 0, pickup.r + 5 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#65ff91";
+      ctx.beginPath();
+      ctx.arc(0, 0, pickup.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#10251a";
+
+      ctx.fillRect(-3, -8, 6, 16);
+      ctx.fillRect(-8, -3, 16, 6);
+
+      ctx.restore();
+    });
+  }
+
   function doChain() {
     if (state !== "playing" || !player || player.attack > 0.05) return;
 
@@ -343,7 +431,11 @@
       if (target.hp <= 0) {
         score += 150;
         burst(target.x, target.y, "#ffb454", 24);
-        showToast("TARGET CLEARED +150");
+
+        // DROP HEALTH PICKUP WHEN TARGET IS CLEARED
+        spawnHealthPickup(target.x, target.y);
+
+        showToast("TARGET CLEARED +150 · HEALTH DROP");
 
         if (level === 2) levelTwoTargetHits++;
       }
@@ -365,7 +457,6 @@
 
   function completeLevel() {
     if (level === 1) {
-      // HEALTH RECOVERY BETWEEN LEVELS
       player.health = Math.min(
         player.maxHealth,
         player.health + 25
@@ -525,7 +616,6 @@
       ) {
         player.invuln = 0.7;
 
-        // HEALTH DAMAGE
         player.health = Math.max(0, player.health - 20);
 
         combo = 0;
@@ -551,6 +641,9 @@
     });
 
     if (state !== "playing") return;
+
+    // UPDATE HEALTH PICKUPS
+    updateHealthPickups(dt);
 
     targets.forEach(t => {
       if (t.move && t.hp > 0) {
@@ -878,6 +971,7 @@
       drawObstacles();
       drawHazards();
       drawTargets();
+      drawHealthPickups();
       drawParticles();
       drawPlayer();
       drawHealthBar();
