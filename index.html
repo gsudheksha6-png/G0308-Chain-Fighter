@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -69,10 +70,15 @@
               <span>CHAIN <b>SPACE</b></span>
               <span>DASH <b>SHIFT</b></span>
               <span>SHIELD <b>E</b></span>
+              <span>PAUSE <b>P</b></span>
             </div>
-            <button class="primary-button" id="startButton" type="button">START GAME <span>→</span></button>
+
+            <button class="primary-button" id="startButton" type="button">
+              START GAME <span>→</span>
+            </button>
           </div>
         </div>
+
         <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
       </div>
 
@@ -82,7 +88,10 @@
           <span id="objectiveText">OBJECTIVE: CLEAR THE TRAINING ARENA</span>
         </div>
         <div class="footer-actions">
-          <button class="small-button" id="pauseButton" type="button">Ⅱ PAUSE</button>
+          <button class="small-button" id="pauseButton" type="button"
+            aria-label="Pause game" aria-pressed="false" title="Pause or resume game (P)">
+            Ⅱ PAUSE
+          </button>
           <button class="small-button" id="restartButton" type="button">↻ RESTART</button>
         </div>
       </div>
@@ -95,6 +104,7 @@
         <p id="gameInstructions">
           Get close to a training bot and press CHAIN. Keep your timing steady to build a higher combo.
           Use DASH to move quickly and SHIELD for temporary protection.
+          Press P or the PAUSE button to pause and resume the game.
         </p>
         <div class="key-guide" aria-label="Keyboard controls">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span>
@@ -113,15 +123,30 @@
           <button class="touch-key down" data-key="ArrowDown" type="button" aria-label="Move down">▼</button>
           <button class="touch-key right" data-key="ArrowRight" type="button" aria-label="Move right">▶</button>
         </div>
-        <button class="chain-button" id="chainButton" type="button" aria-label="Perform chain attack"><span aria-hidden="true">✦</span> CHAIN</button>
-        <button class="dash-button" id="dashButton" type="button" aria-label="Perform dash"><span aria-hidden="true">⚡</span> DASH <small id="dashStatus">READY</small></button>
-        <button class="shield-button" id="shieldButton" type="button" aria-label="Activate power shield"><span aria-hidden="true">🛡️</span> SHIELD <small id="shieldStatus">READY</small></button>
+
+        <button class="chain-button" id="chainButton" type="button" aria-label="Perform chain attack">
+          <span aria-hidden="true">✦</span> CHAIN
+        </button>
+
+        <button class="dash-button" id="dashButton" type="button" aria-label="Perform dash">
+          <span aria-hidden="true">⚡</span> DASH <small id="dashStatus">READY</small>
+        </button>
+
+        <button class="shield-button" id="shieldButton" type="button" aria-label="Activate power shield">
+          <span aria-hidden="true">🛡️</span> SHIELD <small id="shieldStatus">READY</small>
+        </button>
       </div>
     </section>
 
-    <footer class="page-footer">G0308 CHAIN FIGHTER <span aria-hidden="true">·</span> BUILT FOR DESKTOP & MOBILE</footer>
+    <footer class="page-footer">
+      G0308 CHAIN FIGHTER <span aria-hidden="true">·</span> BUILT FOR DESKTOP & MOBILE
+    </footer>
   </main>
-  <noscript><p>This game requires JavaScript. Please enable JavaScript in your browser to play.</p></noscript>
+
+  <noscript>
+    <p>This game requires JavaScript. Please enable JavaScript in your browser to play.</p>
+  </noscript>
+
   <script src="game.js"></script>
 </body>
 </html>

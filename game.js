@@ -30,8 +30,6 @@
     dashStatus: $("dashStatus"),
     shieldButton: $("shieldButton"),
     shieldStatus: $("shieldStatus"),
-
-    // LEVEL STATISTICS ELEMENTS
     levelStats: $("levelStats"),
     statTargets: $("statTargets"),
     statDamage: $("statDamage"),
@@ -65,7 +63,6 @@
   let levelTwoTargetHits = 0;
   let shake = 0;
 
-  // LEVEL STATISTICS DATA
   let levelStats = {
     targetsDestroyed: 0,
     damageReceived: 0,
@@ -109,7 +106,6 @@
     }
   };
 
-  // SCORE MULTIPLIER
   function getMultiplier() {
     if (combo >= 5) return 3;
     if (combo >= 3) return 2;
@@ -117,7 +113,6 @@
     return 1;
   }
 
-  // RESET LEVEL STATISTICS
   function resetLevelStats() {
     levelStats = {
       targetsDestroyed: 0,
@@ -132,7 +127,6 @@
     }
   }
 
-  // DISPLAY LEVEL STATISTICS
   function showLevelStats() {
     const elapsed = Math.floor(
       (performance.now() - levelStats.startTime) / 1000
@@ -217,6 +211,8 @@
     keys.clear();
     ui.overlay.classList.add("hidden");
     ui.pause.textContent = "Ⅱ PAUSE";
+    ui.pause.setAttribute("aria-pressed", "false");
+    ui.pause.setAttribute("aria-label", "Pause game");
     showToast("LEVEL 01 · TRAINING START");
     lastTime = performance.now();
   }
@@ -238,11 +234,18 @@
       );
 
       ui.pause.textContent = "▶ RESUME";
+      ui.pause.setAttribute("aria-pressed", "true");
+      ui.pause.setAttribute("aria-label", "Resume game");
+
     } else if (state === "paused") {
       state = "playing";
       keys.clear();
+
       ui.overlay.classList.add("hidden");
       ui.pause.textContent = "Ⅱ PAUSE";
+      ui.pause.setAttribute("aria-pressed", "false");
+      ui.pause.setAttribute("aria-label", "Pause game");
+
       lastTime = performance.now();
     }
   }
@@ -386,7 +389,6 @@
     player.health = Math.min(player.maxHealth, player.health + 15);
     const restored = player.health - oldHealth;
 
-    // COUNT COLLECTED HEALTH PICKUPS
     levelStats.pickupsCollected++;
 
     burst(pickup.x, pickup.y, "#65ff91", 20);
@@ -486,7 +488,6 @@
       );
 
       if (target.hp <= 0) {
-        // COUNT DESTROYED TARGETS
         levelStats.targetsDestroyed++;
 
         const clearBonus = Math.round(150 * multiplier);
@@ -520,7 +521,6 @@
       player.health = Math.min(player.maxHealth, player.health + 25);
       score += 500;
 
-      // SHOW LEVEL 1 STATISTICS
       showLevelStats();
 
       state = "between";
@@ -536,7 +536,6 @@
     } else {
       score += Math.ceil(timeLeft) * 10 + combo * 50;
 
-      // SHOW LEVEL 2 STATISTICS
       showLevelStats();
 
       state = "won";
@@ -676,8 +675,6 @@
       ) {
         player.invuln = 0.7;
         player.health = Math.max(0, player.health - 20);
-
-        // TRACK DAMAGE RECEIVED
         levelStats.damageReceived += 20;
 
         combo = 0;
@@ -1104,6 +1101,8 @@
       state = "playing";
       keys.clear();
       ui.pause.textContent = "Ⅱ PAUSE";
+      ui.pause.setAttribute("aria-pressed", "false");
+      ui.pause.setAttribute("aria-label", "Pause game");
       ui.overlay.classList.add("hidden");
       lastTime = performance.now();
       showToast("LEVEL 02 · DOUBLE TARGETS");

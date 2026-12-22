@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -366,6 +367,22 @@ h3 span {
   background: var(--panel2);
   color: var(--text);
   font-size: 11px;
+  transition: background .2s, border-color .2s, color .2s;
+}
+
+.small-button:hover {
+  border-color: rgba(66, 232, 209, .5);
+}
+
+.small-button[aria-pressed="true"] {
+  border-color: var(--orange);
+  background: rgba(255, 180, 84, .13);
+  color: var(--orange);
+}
+
+.small-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 .controls-panel {
