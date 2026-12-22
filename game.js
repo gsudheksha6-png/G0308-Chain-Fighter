@@ -11,6 +11,7 @@
     time: $("timeValue"),
     score: $("scoreValue"),
     chain: $("chainValue"),
+    multiplier: $("multiplierValue"),
     comboFill: $("comboFill"),
     comboLabel: $("comboLabel"),
     objective: $("objectiveText"),
@@ -91,6 +92,14 @@
     }
   };
 
+  // SCORE MULTIPLIER
+  function getMultiplier() {
+    if (combo >= 5) return 3;
+    if (combo >= 3) return 2;
+    if (combo >= 2) return 1.5;
+    return 1;
+  }
+
   function resetLevel(n) {
     level = n;
     timeLeft = levels[n].duration;
@@ -107,19 +116,13 @@
       dir: 1,
       attack: 0,
       invuln: 0,
-
-      // HEALTH SYSTEM
       health: 100,
       maxHealth: 100,
-
-      // DASH SYSTEM
       dashTime: 0,
       dashCooldown: 0,
       dashDx: 1,
       dashDy: 0,
       dashTrailTimer: 0,
-
-      // POWER SHIELD SYSTEM
       shieldTime: 0,
       shieldCooldown: 0
     };
@@ -197,6 +200,10 @@
     ui.score.textContent = String(score).padStart(4, "0");
     ui.chain.textContent = `x${combo}`;
 
+    // UPDATE MULTIPLIER DISPLAY
+    const multiplier = getMultiplier();
+    ui.multiplier.textContent = `${multiplier.toFixed(1)}x`;
+
     const pct = Math.max(0, Math.min(100, comboWindow / 1.15 * 100));
     ui.comboFill.style.width = `${pct}%`;
     ui.comboLabel.textContent = comboWindow > 0 ? "CHAIN!" : "READY";
@@ -254,7 +261,6 @@
     }
   }
 
-  // DASH ABILITY
   function doDash() {
     if (state !== "playing" || !player) return;
     if (player.dashCooldown > 0 || player.dashTime > 0) return;
@@ -267,9 +273,7 @@
     if (keys.has("ArrowUp") || keys.has("w")) dy--;
     if (keys.has("ArrowDown") || keys.has("s")) dy++;
 
-    if (dx === 0 && dy === 0) {
-      dx = player.dir;
-    }
+    if (dx === 0 && dy === 0) dx = player.dir;
 
     const length = Math.hypot(dx, dy) || 1;
 
@@ -285,26 +289,19 @@
     updateHud();
   }
 
-  // POWER SHIELD ABILITY
   function doShield() {
     if (state !== "playing" || !player) return;
-
-    if (player.shieldCooldown > 0 || player.shieldTime > 0) {
-      return;
-    }
+    if (player.shieldCooldown > 0 || player.shieldTime > 0) return;
 
     player.shieldTime = 2.5;
     player.shieldCooldown = 7;
 
     burst(player.x, player.y, "#75f5e5", 22);
-
     showToast("🛡 POWER SHIELD ACTIVATED!");
     playTone(620, 0.16);
-
     updateHud();
   }
 
-  // HEALTH PICKUP SYSTEM
   function spawnHealthPickup(x, y) {
     healthPickups.push({
       x,
@@ -320,11 +317,7 @@
   function collectHealthPickup(pickup) {
     const oldHealth = player.health;
 
-    player.health = Math.min(
-      player.maxHealth,
-      player.health + 15
-    );
-
+    player.health = Math.min(player.maxHealth, player.health + 15);
     const restored = player.health - oldHealth;
 
     burst(pickup.x, pickup.y, "#65ff91", 20);
@@ -355,9 +348,7 @@
       }
     });
 
-    healthPickups = healthPickups.filter(
-      pickup => pickup.life > 0
-    );
+    healthPickups = healthPickups.filter(pickup => pickup.life > 0);
   }
 
   function drawHealthPickups() {
@@ -366,10 +357,8 @@
 
       ctx.save();
       ctx.translate(pickup.x, pickup.y);
-
       ctx.shadowBlur = 22;
       ctx.shadowColor = "#65ff91";
-
       ctx.fillStyle = "rgba(101,255,145,.2)";
       ctx.beginPath();
       ctx.arc(0, 0, pickup.r + 5 + pulse, 0, Math.PI * 2);
@@ -382,10 +371,8 @@
 
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#10251a";
-
       ctx.fillRect(-3, -8, 6, 16);
       ctx.fillRect(-8, -3, 16, 6);
-
       ctx.restore();
     });
   }
@@ -417,25 +404,27 @@
 
       comboWindow = 1.15;
 
-      const gained = 100 + Math.max(0, combo - 1) * 35;
+      // MULTIPLIER BONUS
+      const multiplier = getMultiplier();
+      const basePoints = 100;
+      const gained = Math.round(basePoints * multiplier);
+
       score += gained;
 
       burst(target.x, target.y, "#42e8d1", 13);
 
       showToast(
-        combo >= 3
-          ? `PERFECT CHAIN x${combo} +${gained}`
-          : `CLEAN HIT +${gained}`
+        `CHAIN x${combo} · ${multiplier.toFixed(1)}x · +${gained}`
       );
 
       if (target.hp <= 0) {
-        score += 150;
-        burst(target.x, target.y, "#ffb454", 24);
+        const clearBonus = Math.round(150 * multiplier);
+        score += clearBonus;
 
-        // DROP HEALTH PICKUP WHEN TARGET IS CLEARED
+        burst(target.x, target.y, "#ffb454", 24);
         spawnHealthPickup(target.x, target.y);
 
-        showToast("TARGET CLEARED +150 · HEALTH DROP");
+        showToast(`TARGET CLEARED +${clearBonus} · HEALTH DROP`);
 
         if (level === 2) levelTwoTargetHits++;
       }
@@ -457,11 +446,7 @@
 
   function completeLevel() {
     if (level === 1) {
-      player.health = Math.min(
-        player.maxHealth,
-        player.health + 25
-      );
-
+      player.health = Math.min(player.maxHealth, player.health + 25);
       score += 500;
       state = "between";
 
@@ -537,10 +522,7 @@
       osc.frequency.value = freq;
 
       gain.gain.setValueAtTime(0.045, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audio.currentTime + duration
-      );
+      gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
 
       osc.connect(gain);
       gain.connect(audio.destination);
@@ -569,10 +551,8 @@
     player.invuln = Math.max(0, player.invuln - dt);
     player.dashTime = Math.max(0, player.dashTime - dt);
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
-
     player.shieldTime = Math.max(0, player.shieldTime - dt);
     player.shieldCooldown = Math.max(0, player.shieldCooldown - dt);
-
     attackFlash = Math.max(0, attackFlash - dt);
 
     toastTimer -= dt;
@@ -591,7 +571,6 @@
 
     if (player.dashTime > 0) {
       movePlayer(player.dashDx, player.dashDy, dt, 3.1);
-
       player.dashTrailTimer -= dt;
 
       if (player.dashTrailTimer <= 0) {
@@ -615,7 +594,6 @@
         player.shieldTime <= 0
       ) {
         player.invuln = 0.7;
-
         player.health = Math.max(0, player.health - 20);
 
         combo = 0;
@@ -642,14 +620,12 @@
 
     if (state !== "playing") return;
 
-    // UPDATE HEALTH PICKUPS
     updateHealthPickups(dt);
 
     targets.forEach(t => {
       if (t.move && t.hp > 0) {
         t.x = 700 + Math.sin(now * 1.15 + t.phase) * 55;
-        t.y = (t.id === 0 ? 170 : 365) +
-          Math.cos(now * 1.4 + t.phase) * 34;
+        t.y = (t.id === 0 ? 170 : 365) + Math.cos(now * 1.4 + t.phase) * 34;
       }
 
       t.flash = Math.max(0, t.flash - dt);
@@ -664,7 +640,6 @@
     });
 
     particles = particles.filter(p => p.life > 0);
-
     updateHud();
   }
 
@@ -708,7 +683,6 @@
     ctx.fillText(`STAGE 0${level}`, W - 105, 39);
   }
 
-  // PLAYER HEALTH BAR
   function drawHealthBar() {
     if (!player) return;
 
@@ -766,27 +740,15 @@
       const pulse = h.pulse || 0;
 
       ctx.beginPath();
-      ctx.arc(
-        h.x,
-        h.y,
-        h.r + 5 + Math.sin(performance.now() / 180) * 3,
-        0,
-        Math.PI * 2
-      );
-
+      ctx.arc(h.x, h.y, h.r + 5 + Math.sin(performance.now() / 180) * 3, 0, Math.PI * 2);
       ctx.fillStyle = h.active
         ? `rgba(255,102,141,${0.12 + pulse * 0.1})`
         : "rgba(255,180,84,.04)";
-
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-
-      ctx.strokeStyle = h.active
-        ? "rgba(255,102,141,.9)"
-        : "rgba(255,180,84,.35)";
-
+      ctx.strokeStyle = h.active ? "rgba(255,102,141,.9)" : "rgba(255,180,84,.35)";
       ctx.setLineDash([7, 7]);
       ctx.lineWidth = 2;
       ctx.stroke();
@@ -808,7 +770,6 @@
 
       ctx.save();
       ctx.translate(t.x, t.y);
-
       ctx.shadowBlur = glow ? 30 : 17;
       ctx.shadowColor = glow ? "#fff" : "#ffb454";
       ctx.fillStyle = glow ? "#fff" : "#24364a";
@@ -830,7 +791,6 @@
       ctx.beginPath();
       ctx.arc(0, 0, 4, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.restore();
 
       ctx.fillStyle = "#31465c";
@@ -863,18 +823,14 @@
       ctx.globalAlpha = 0.45;
     }
 
-    // POWER SHIELD VISUAL
     if (player.shieldTime > 0) {
       const pulse = 1 + Math.sin(performance.now() / 85) * 0.06;
-
       ctx.save();
       ctx.scale(pulse, pulse);
-
       ctx.shadowBlur = 32;
       ctx.shadowColor = "#75f5e5";
       ctx.strokeStyle = "rgba(117,245,229,.95)";
       ctx.lineWidth = 3;
-
       ctx.beginPath();
       ctx.arc(0, 0, player.r + 14, 0, Math.PI * 2);
       ctx.stroke();
@@ -888,25 +844,16 @@
       ctx.strokeStyle = "rgba(117,245,229,.5)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(
-        0,
-        0,
-        player.r + 19,
-        performance.now() / 400,
-        performance.now() / 400 + Math.PI * 1.5
-      );
+      ctx.arc(0, 0, player.r + 19, performance.now() / 400, performance.now() / 400 + Math.PI * 1.5);
       ctx.stroke();
-
       ctx.restore();
     }
 
-    // DASH VISUAL
     if (player.dashTime > 0) {
       ctx.shadowBlur = 32;
       ctx.shadowColor = "#62a9ff";
       ctx.strokeStyle = "rgba(98,169,255,.9)";
       ctx.lineWidth = 3;
-
       ctx.beginPath();
       ctx.arc(0, 0, player.r + 9, 0, Math.PI * 2);
       ctx.stroke();
@@ -915,21 +862,18 @@
     ctx.shadowBlur = player.dashTime > 0 ? 30 : 22;
     ctx.shadowColor = player.dashTime > 0 ? "#62a9ff" : "#42e8d1";
     ctx.fillStyle = player.dashTime > 0 ? "#a6d2ff" : "#42e8d1";
-
     ctx.beginPath();
     ctx.arc(0, 0, player.r, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#0b2630";
-
     ctx.beginPath();
     ctx.arc(player.dir * 5, -3, 3, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = "#b8fff5";
     ctx.lineWidth = 3;
-
     ctx.beginPath();
     ctx.moveTo(-5, 10);
     ctx.lineTo(-10, 18);
@@ -960,7 +904,6 @@
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x, p.y, p.size, p.size);
     });
-
     ctx.globalAlpha = 1;
   }
 
@@ -989,14 +932,11 @@
   function frame(now) {
     const dt = Math.min(0.033, (now - lastTime) / 1000 || 0);
     lastTime = now;
-
     update(dt);
     draw();
-
     requestAnimationFrame(frame);
   }
 
-  // KEYBOARD CONTROLS
   window.addEventListener("keydown", e => {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 
@@ -1020,7 +960,6 @@
     }
 
     keys.add(k);
-
     if (e.code === "Space" && !e.repeat) doChain();
     if (k === "r" && state !== "menu") startGame();
   });
@@ -1032,14 +971,12 @@
 
   window.addEventListener("blur", () => keys.clear());
 
-  // MOBILE MOVEMENT
   document.querySelectorAll(".touch-key").forEach(btn => {
     const key = btn.dataset.key;
 
     const down = e => {
       e.preventDefault();
       if (state !== "playing") return;
-
       keys.add(key);
       btn.classList.add("pressed");
     };
@@ -1056,13 +993,11 @@
     });
   });
 
-  // MOBILE ATTACK
   ui.chainButton.addEventListener("pointerdown", e => {
     e.preventDefault();
     doChain();
   });
 
-  // MOBILE DASH
   if (ui.dashButton) {
     ui.dashButton.addEventListener("pointerdown", e => {
       e.preventDefault();
@@ -1070,7 +1005,6 @@
     });
   }
 
-  // MOBILE POWER SHIELD
   if (ui.shieldButton) {
     ui.shieldButton.addEventListener("pointerdown", e => {
       e.preventDefault();
@@ -1078,7 +1012,6 @@
     });
   }
 
-  // START / RESUME / CONTINUE
   ui.start.addEventListener("click", () => {
     if (state === "paused") {
       togglePause();
@@ -1105,6 +1038,5 @@
 
   resetLevel(1);
   player = null;
-
   requestAnimationFrame(frame);
 })();
