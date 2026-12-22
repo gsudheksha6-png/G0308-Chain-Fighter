@@ -230,6 +230,41 @@
     if (ui.levelStats) ui.levelStats.hidden = false;
   }
 
+
+  function calculateLevelRating() {
+    const elapsed = Math.floor(
+      (performance.now() - levelStats.startTime) / 1000
+    );
+
+    let stars = 1;
+
+    if (
+      levelStats.damageReceived <= 20 &&
+      elapsed <= (level === 1 ? 75 : 85)
+    ) {
+      stars = 2;
+    }
+
+    if (
+      levelStats.damageReceived === 0 &&
+      elapsed <= (level === 1 ? 55 : 65)
+    ) {
+      stars = 3;
+    }
+
+    const key = `g0308Level${level}Stars`;
+    const previousBest = Number(localStorage.getItem(key) || 0);
+
+    if (stars > previousBest) {
+      localStorage.setItem(key, String(stars));
+    }
+
+    return {
+      stars,
+      best: Math.max(stars, previousBest)
+    };
+  }
+
   function resetLevel(n) {
     level = n;
     timeLeft = levels[n].duration;
@@ -554,22 +589,28 @@
   }
 
   function completeLevel() {
+    const rating = calculateLevelRating();
+    const starText = "★".repeat(rating.stars) +
+      "☆".repeat(3 - rating.stars);
+
+    showLevelStats();
+
     if (level === 1) {
       player.health = Math.min(player.maxHealth, player.health + 25);
       score += 500;
-      showLevelStats();
       state = "between";
+
       showOverlay(
         "LEVEL <span>01 CLEAR</span>",
-        `Great chain work! Health restored to ${player.health}. Level 2 adds moving targets and timed hazard zones.`,
+        `Rating: ${starText} | Best: ${rating.best} stars. Health restored to ${player.health}. Level 2 adds moving targets and timed hazard zones.`,
         "CONTINUE →",
         "TRAINING COMPLETE"
       );
+
       updateHud();
     } else {
       unlockAchievement("champion");
       score += Math.ceil(timeLeft) * 10 + combo * 50;
-      showLevelStats();
       state = "won";
 
       if (score > bestScore) {
@@ -580,10 +621,11 @@
 
       showOverlay(
         "YOU ARE <span>CHAMPION</span>",
-        `Both levels cleared. Final score: ${score}. Your chain timing is on point.`,
+        `Both levels cleared! Rating: ${starText}. Best: ${rating.best} stars. Final score: ${score}.`,
         "PLAY AGAIN",
         "MISSION COMPLETE"
       );
+
       updateHud();
     }
   }
