@@ -49,6 +49,7 @@
   let particles = [];
   let obstacles = [];
   let healthPickups = [];
+  let powerUps = [];
   let shake = 0;
 
   let levelStats = {
@@ -565,7 +566,8 @@
       x: 125, y: 270, r: 16, speed: 245, dir: 1,
       attack: 0, invuln: 0, health: 100, maxHealth: 100,
       dashTime: 0, dashCooldown: 0, dashDx: 1, dashDy: 0,
-      dashTrailTimer: 0, shieldTime: 0, shieldCooldown: 0
+      dashTrailTimer: 0, shieldTime: 0, shieldCooldown: 0,
+      speedBoostTime: 0
     };
 
     targets = levels[n].targets.map((t, i) => ({
@@ -579,6 +581,7 @@
 
     particles = [];
     healthPickups = [];
+    powerUps = [];
     resetLevelStats();
 
     if (ui.objective) ui.objective.textContent = levels[n].objective;
@@ -800,6 +803,73 @@
     });
   }
 
+  // POWER-UP COLLECTION SYSTEM
+  function spawnPowerUp(x, y) {
+    const type = Math.random() < 0.5 ? "speed" : "score";
+    powerUps.push({
+      x, y, type, r: 13, life: 12, pulse: 0
+    });
+    burst(x, y, type === "speed" ? "#62a9ff" : "#ffcf55", 12);
+  }
+
+  function collectPowerUp(item) {
+    if (item.type === "speed") {
+      player.speedBoostTime = 6;
+      showToast("⚡ SPEED BOOST · 6 SECONDS!");
+      burst(item.x, item.y, "#62a9ff", 22);
+      playTone(820, 0.16);
+    } else {
+      score += 300;
+      showToast("⭐ BONUS POWER-UP · +300 POINTS!");
+      burst(item.x, item.y, "#ffcf55", 22);
+      playTone(980, 0.18);
+    }
+
+    updateHud();
+  }
+
+  function updatePowerUps(dt) {
+    powerUps.forEach(item => {
+      item.life -= dt;
+      item.pulse += dt * 5;
+
+      if (
+        Math.hypot(player.x - item.x, player.y - item.y) <
+        player.r + item.r + 5
+      ) {
+        collectPowerUp(item);
+        item.life = 0;
+      }
+    });
+
+    powerUps = powerUps.filter(item => item.life > 0);
+  }
+
+  function drawPowerUps() {
+    powerUps.forEach(item => {
+      const pulse = Math.sin(item.pulse) * 3;
+      const color = item.type === "speed" ? "#62a9ff" : "#ffcf55";
+      const symbol = item.type === "speed" ? "⚡" : "★";
+
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = color;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, item.r + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#102337";
+      ctx.font = "bold 16px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(symbol, 0, 1);
+      ctx.restore();
+    });
+  }
+
   function awardComboMilestone() {
     const reward = comboRewards[combo];
     if (!reward || comboMilestones.has(combo)) return;
@@ -867,7 +937,8 @@
         score += clearBonus;
         burst(target.x, target.y, "#ffb454", 24);
         spawnHealthPickup(target.x, target.y);
-        showToast(`TARGET CLEARED +${clearBonus} · HEALTH DROP`);
+        spawnPowerUp(target.x + 25, target.y + 25);
+        showToast(`TARGET CLEARED +${clearBonus} · POWER-UP DROP`);
       }
 
       playTone(480 + combo * 65, 0.07);
@@ -998,6 +1069,7 @@
     player.dashCooldown = Math.max(0, player.dashCooldown - dt);
     player.shieldTime = Math.max(0, player.shieldTime - dt);
     player.shieldCooldown = Math.max(0, player.shieldCooldown - dt);
+    player.speedBoostTime = Math.max(0, player.speedBoostTime - dt);
 
     attackFlash = Math.max(0, attackFlash - dt);
     shake = Math.max(0, shake - dt * 20);
@@ -1021,7 +1093,7 @@
         player.dashTrailTimer = 0.045;
       }
     } else {
-      movePlayer(dx, dy, dt);
+      movePlayer(dx, dy, dt, player.speedBoostTime > 0 ? 1.65 : 1);
     }
 
     const now = performance.now() / 1000;
@@ -1066,6 +1138,7 @@
     if (state !== "playing") return;
 
     updateHealthPickups(dt);
+    updatePowerUps(dt);
 
     targets.forEach(t => {
       if (t.move && t.hp > 0) {
@@ -1301,6 +1374,7 @@
     drawObstacles();
     drawHazards();
     drawHealthPickups();
+    drawPowerUps();
     drawTargets();
 
     if (player) {
